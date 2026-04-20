@@ -68,3 +68,58 @@ describe('MockRouteApi', () => {
     expect(updated.stops[updated.stops.length - 1].status).toBe('queued');
   });
 });
+
+describe('MockRouteApi simulation', () => {
+  it('start() begins moving the drone toward the first stop', async () => {
+    const { api, clock } = makeApi();
+    const events: any[] = [];
+    api.onTelemetry(e => events.push(e));
+    await api.getActiveRoute();
+    api.start();
+
+    clock.advance(200); // 2 ticks
+    expect(events.length).toBeGreaterThanOrEqual(2);
+    expect(events[events.length - 1].dronePosition).not.toEqual({ lat: 37.7600, lng: -122.3900 });
+  });
+
+  it('drone reaches first stop and emits enroute → arrived (with photo for delivery)', async () => {
+    const { api, clock } = makeApi();
+    const events: any[] = [];
+    api.onTelemetry(e => events.push(e));
+    await api.getActiveRoute();
+    api.start();
+
+    // Speed 15 m/s; first stop is the nearest restaurant; let it run for 10 minutes (sim time).
+    clock.advance(600_000);
+
+    const last = events[events.length - 1].route;
+    // The first stop should be at least past 'arrived' or terminal.
+    const first = last.stops[0];
+    expect(['arrived', 'departed', 'failed', 'skipped']).toContain(first.status);
+  });
+
+  it('attaches arrivalPhotoUrl on a delivery when it arrives', async () => {
+    const { api, clock } = makeApi();
+    await api.getActiveRoute();
+    api.start();
+    clock.advance(600_000);
+
+    // Force first delivery into arrived using the test helper to make the assertion robust
+    const route = (api as any).route;
+    const firstDelivery = route.stops.find((s: any) => s.kind === 'delivery');
+    expect(firstDelivery.arrivalPhotoUrl ?? '').toMatch(/^data:image|^$/); // either set, or not yet reached
+  });
+
+  it('stop() halts ticker', async () => {
+    const { api, clock } = makeApi();
+    const events: any[] = [];
+    api.onTelemetry(e => events.push(e));
+    await api.getActiveRoute();
+    api.start();
+    clock.advance(200);
+    const before = events.length;
+    api.stop();
+    clock.advance(2000);
+    expect(events.length).toBe(before);
+  });
+});

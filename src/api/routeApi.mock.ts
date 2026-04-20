@@ -4,6 +4,7 @@ import type { Clock } from '../simulation/clock';
 import { planRoute } from '../domain/routePlanner';
 import { transition, deferDelivery } from '../domain/routeMachine';
 import { applyPickupCascade } from '../domain/cascade';
+import { stepPosition } from '../simulation/tick';
 
 export interface MockRouteApiConfig {
   fixture: {
@@ -23,6 +24,8 @@ export class MockRouteApi implements RouteApi {
   private listeners = new Set<TelemetryListener>();
   private fixture: MockRouteApiConfig['fixture'];
   private clock: Clock;
+  private tickHandle?: number;
+  private readonly tickMs = 100;
 
   constructor(cfg: MockRouteApiConfig) {
     this.fixture = cfg.fixture;
@@ -75,8 +78,16 @@ export class MockRouteApi implements RouteApi {
     return () => this.listeners.delete(listener);
   }
 
-  start() { /* simulation wiring added in Task 19 */ }
-  stop() { /* simulation wiring added in Task 19 */ }
+  start() {
+    if (this.tickHandle !== undefined) return;
+    this.tickHandle = this.clock.setInterval(() => this.tick(), this.tickMs);
+  }
+
+  stop() {
+    if (this.tickHandle === undefined) return;
+    this.clock.clearInterval(this.tickHandle);
+    this.tickHandle = undefined;
+  }
 
   // --- test-only helpers (kept on the class to avoid prop-drilling test scaffolding) ---
 
@@ -101,6 +112,39 @@ export class MockRouteApi implements RouteApi {
     ) {
       this.route = { ...this.route, currentStopIndex: this.route.currentStopIndex + 1 };
     }
+  }
+
+  private tick() {
+    if (this.route.status !== 'active') return;
+    const idx = this.route.currentStopIndex;
+    if (idx >= this.route.stops.length) return;
+    const target = this.route.stops[idx];
+
+    // If the current stop is queued, transition to enroute first.
+    if (target.status === 'queued') {
+      this.route = transition(this.route, target.id, 'enroute', this.clock.now());
+    }
+
+    // If it's enroute, step toward it.
+    if (this.route.stops[idx].status === 'enroute') {
+      const stepMeters = (this.route.drone.speedMps * this.tickMs) / 1000;
+      const result = stepPosition(this.dronePosition, target.coords, stepMeters);
+      this.dronePosition = result.position;
+
+      if (result.arrived) {
+        // Attach arrival photo for deliveries
+        if (target.kind === 'delivery') {
+          const photo = this.fixture.arrivalPhotos[target.orderId];
+          this.route = {
+            ...this.route,
+            stops: this.route.stops.map(s => s.id === target.id ? { ...s, arrivalPhotoUrl: photo } : s),
+          };
+        }
+        this.route = transition(this.route, target.id, 'arrived', this.clock.now());
+      }
+    }
+
+    this.emit();
   }
 
   private emit() {
