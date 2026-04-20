@@ -1,0 +1,29 @@
+.row {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  background: transparent;
+}
+.row[data-current="true"] { background: var(--accent-dim); border-left: 3px solid var(--accent); padding-left: calc(var(--space-4) - 3px); }
+.kind { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.08em; }
+.title { font-size: 14px; color: var(--text-primary); font-weight: 500; }
+.subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.right { display: flex; align-items: center; gap: var(--space-2); }
+.statusBadge {
+  font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 2px 6px; border-radius: var(--radius-sm); border: 1px solid currentColor;
+}
+.deferredBadge {
+  font-family: var(--font-mono); font-size: 10px; padding: 2px 6px; border-radius: var(--radius-sm);
+  background: var(--status-deferred); color: #2a1f00;
+}
+.s-queued    { color: var(--status-queued); }
+.s-enroute   { color: var(--status-enroute); }
+.s-arrived   { color: var(--status-arrived); }
+.s-departed  { color: var(--status-departed); }
+.s-failed    { color: var(--status-failed); }
+.s-skipped   { color: var(--status-skipped); }
+.s-canceled  { color: var(--status-canceled); }
