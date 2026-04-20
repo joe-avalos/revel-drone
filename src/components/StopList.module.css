@@ -1,0 +1,16 @@
+.list {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  min-height: 0;
+}
+.heading {
+  padding: var(--space-3) var(--space-4);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-tertiary);
+  background: var(--bg-base);
+  border-bottom: 1px solid var(--border);
+}
