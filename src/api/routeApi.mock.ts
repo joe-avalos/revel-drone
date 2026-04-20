@@ -20,7 +20,7 @@ export interface MockRouteApiConfig {
 }
 
 export class MockRouteApi implements RouteApi {
-  private route: Route;
+  route: Route;
   private dronePosition: LatLng;
   private listeners = new Set<TelemetryListener>();
   private fixture: MockRouteApiConfig['fixture'];
@@ -180,7 +180,7 @@ export class MockRouteApi implements RouteApi {
     }));
   }
 
-  private emit() {
+  emit() {
     this.persist();
     const event = { routeId: this.route.id, dronePosition: this.dronePosition, route: this.cloneRoute() };
     for (const l of this.listeners) l(event);
