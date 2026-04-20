@@ -23,12 +23,7 @@ export function OperatorConsole() {
     return () => teardown();
   }, [init, teardown]);
 
-  if (!route) {
-    return <div className={styles.shell} data-testid="loading">Loading route…</div>;
-  }
-
-  const currentStop = route.stops[route.currentStopIndex] ?? null;
-  const completedCount = route.stops.filter(s => isTerminal(s.status)).length;
+  const currentStop = route ? (route.stops[route.currentStopIndex] ?? null) : null;
 
   // Auto-open photo modal when delivery arrives
   useEffect(() => {
@@ -40,6 +35,12 @@ export function OperatorConsole() {
       setPhotoOpen(false);
     }
   }, [currentStop?.id, currentStop?.status, currentStop?.kind]);
+
+  if (!route) {
+    return <div className={styles.shell} data-testid="loading">Loading route…</div>;
+  }
+
+  const completedCount = route.stops.filter(s => isTerminal(s.status)).length;
 
   const handleSuccess = () => currentStop && reportOutcome(currentStop.id, { kind: 'success' });
   const handleFailed = (reason: string) => currentStop && reportOutcome(currentStop.id, { kind: 'failed', reason });

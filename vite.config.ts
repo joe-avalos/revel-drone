@@ -8,6 +8,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/helpers/setup.ts'],
     css: false,
+    exclude: ['**/node_modules/**', '**/e2e/**'],
     coverage: {
       include: ['src/domain/**', 'src/store/**', 'src/api/**'],
     },
