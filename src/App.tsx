@@ -1,3 +1,5 @@
+import { OperatorConsole } from './pages/OperatorConsole';
+
 export default function App() {
-  return <div data-testid="app-root">Revel — Drone Operator Console</div>;
+  return <OperatorConsole />;
 }
