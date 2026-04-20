@@ -132,3 +132,53 @@ describe('transition', () => {
     expect(next.status).toBe('active');
   });
 });
+
+import { deferDelivery } from './routeMachine';
+
+describe('deferDelivery', () => {
+  it('moves the current arrived delivery to the end of stops, resets to queued, increments deferCount', () => {
+    const r = makeRoute([
+      makePickup({ id: 'p1', status: 'departed' }),
+      makeDelivery({ id: 'd1', status: 'arrived', arrivalPhotoUrl: 'photo' }),
+      makeDelivery({ id: 'd2', status: 'queued' }),
+      makeDelivery({ id: 'd3', status: 'queued' }),
+    ]);
+    const r2 = { ...r, currentStopIndex: 1 };
+
+    const next = deferDelivery(r2, 'd1', 1234);
+
+    expect(next.stops.map(s => s.id)).toEqual(['p1', 'd2', 'd3', 'd1']);
+    expect(next.stops[3].status).toBe('queued');
+    expect((next.stops[3] as any).deferCount).toBe(1);
+    expect((next.stops[3] as any).arrivalPhotoUrl).toBeUndefined();
+    expect(next.currentStopIndex).toBe(1);
+  });
+
+  it('throws if the targeted stop is not the current stop', () => {
+    const r = makeRoute([
+      makePickup({ id: 'p1', status: 'departed' }),
+      makeDelivery({ id: 'd1', status: 'arrived' }),
+      makeDelivery({ id: 'd2', status: 'queued' }),
+    ]);
+    const r2 = { ...r, currentStopIndex: 1 };
+    expect(() => deferDelivery(r2, 'd2', 1)).toThrow(/only the current stop/);
+  });
+
+  it('throws if stop is not in arrived', () => {
+    const r = makeRoute([makeDelivery({ id: 'd1', status: 'queued' })]);
+    expect(() => deferDelivery(r, 'd1', 1)).toThrow(/must be in arrived/);
+  });
+
+  it('throws if stop is not a delivery', () => {
+    const r = makeRoute([makePickup({ id: 'p1', status: 'arrived' })]);
+    expect(() => deferDelivery(r, 'p1', 1)).toThrow(/only delivery/);
+  });
+
+  it('clears outcome when deferring', () => {
+    const r = makeRoute([
+      makeDelivery({ id: 'd1', status: 'arrived', outcome: { kind: 'success' } }),
+    ]);
+    const next = deferDelivery(r, 'd1', 1);
+    expect(next.stops[0].outcome).toBeUndefined();
+  });
+});

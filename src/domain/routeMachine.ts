@@ -56,3 +56,26 @@ export function transition(
     status: allTerminal ? 'completed' : route.status,
   };
 }
+
+export function deferDelivery(route: Route, stopId: string, timestampMs: number): Route {
+  const idx = route.stops.findIndex(s => s.id === stopId);
+  if (idx === -1) throw new Error(`stop not found: ${stopId}`);
+  const stop = route.stops[idx];
+  if (stop.kind !== 'delivery') throw new Error(`deferDelivery: only delivery stops can be deferred (got ${stop.kind})`);
+  if (idx !== route.currentStopIndex) throw new Error(`deferDelivery: only the current stop can be deferred`);
+  if (stop.status !== 'arrived') throw new Error(`deferDelivery: stop must be in arrived (got ${stop.status})`);
+
+  const requeued = {
+    ...stop,
+    status: 'queued' as const,
+    deferCount: stop.deferCount + 1,
+    timestamps: { ...stop.timestamps, queued: timestampMs },
+    outcome: undefined,
+    arrivalPhotoUrl: undefined,
+  };
+
+  const without = route.stops.slice(0, idx).concat(route.stops.slice(idx + 1));
+  const stops = [...without, requeued];
+
+  return { ...route, stops };
+}
