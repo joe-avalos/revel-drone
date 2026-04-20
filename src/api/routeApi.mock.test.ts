@@ -123,3 +123,34 @@ describe('MockRouteApi simulation', () => {
     expect(events.length).toBe(before);
   });
 });
+
+describe('MockRouteApi persistence', () => {
+  it('persists route + drone position to localStorage on every emit', async () => {
+    const clock = new TestClock(0);
+    const api = new MockRouteApi({ fixture: sfMission2x5, clock, operatorId: 'op-1', routeId: 'route-1', persistKey: 'test-persist' });
+    await api.getActiveRoute();
+    api.start();
+    clock.advance(500);
+    api.stop();
+    const raw = localStorage.getItem('test-persist');
+    expect(raw).toBeTruthy();
+    const parsed = JSON.parse(raw!);
+    expect(parsed.route.stops.length).toBe(7);
+    expect(parsed.dronePosition).toBeTruthy();
+  });
+
+  it('rehydrates from localStorage on construction if a snapshot exists', async () => {
+    const clock1 = new TestClock(0);
+    const api1 = new MockRouteApi({ fixture: sfMission2x5, clock: clock1, operatorId: 'op-1', routeId: 'route-1', persistKey: 'test-rehydrate' });
+    await api1.getActiveRoute();
+    api1.start();
+    clock1.advance(2000);
+    api1.stop();
+    const snapshot = JSON.parse(localStorage.getItem('test-rehydrate')!);
+
+    const clock2 = new TestClock(0);
+    const api2 = new MockRouteApi({ fixture: sfMission2x5, clock: clock2, operatorId: 'op-1', routeId: 'route-1', persistKey: 'test-rehydrate' });
+    const route2 = await api2.getActiveRoute();
+    expect(route2).toEqual(snapshot.route);
+  });
+});

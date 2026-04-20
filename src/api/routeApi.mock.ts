@@ -7,7 +7,7 @@ import { applyPickupCascade } from '../domain/cascade';
 import { stepPosition } from '../simulation/tick';
 
 export interface MockRouteApiConfig {
-  fixture: {
+  fixture: { /* unchanged */
     depot: LatLng;
     restaurants: { id: string; name: string; coords: LatLng; orderIds: string[] }[];
     orders: { id: string; restaurantId: string; dropoff: LatLng & { address: string; customerName: string }; items: { name: string; qty: number }[] }[];
@@ -16,6 +16,7 @@ export interface MockRouteApiConfig {
   clock: Clock;
   operatorId: string;
   routeId: RouteId;
+  persistKey?: string;
 }
 
 export class MockRouteApi implements RouteApi {
@@ -26,21 +27,32 @@ export class MockRouteApi implements RouteApi {
   private clock: Clock;
   private tickHandle?: number;
   private readonly tickMs = 100;
+  private persistKey?: string;
 
   constructor(cfg: MockRouteApiConfig) {
     this.fixture = cfg.fixture;
     this.clock = cfg.clock;
-    const stops = planRoute(cfg.fixture.depot, cfg.fixture.restaurants, cfg.fixture.orders);
-    this.route = {
-      id: cfg.routeId,
-      operatorId: cfg.operatorId,
-      drone: { id: 'drone-1', depotCoords: cfg.fixture.depot, speedMps: 15, batteryPct: 92 },
-      orders: cfg.fixture.orders,
-      stops,
-      currentStopIndex: 0,
-      status: 'active',
-    };
-    this.dronePosition = cfg.fixture.depot;
+    this.persistKey = cfg.persistKey;
+    const restored = this.tryRestore();
+    if (restored) {
+      this.route = restored.route;
+      this.dronePosition = restored.dronePosition;
+      this.fixture = cfg.fixture;
+    } else {
+      // (existing init: planRoute, route assignment, dronePosition = depot)
+      this.fixture = cfg.fixture;
+      const stops = planRoute(cfg.fixture.depot, cfg.fixture.restaurants, cfg.fixture.orders);
+      this.route = {
+        id: cfg.routeId,
+        operatorId: cfg.operatorId,
+        drone: { id: 'drone-1', depotCoords: cfg.fixture.depot, speedMps: 15, batteryPct: 92 },
+        orders: cfg.fixture.orders,
+        stops,
+        currentStopIndex: 0,
+        status: 'active',
+      };
+      this.dronePosition = cfg.fixture.depot;
+    }
   }
 
   async getActiveRoute(): Promise<Route> {
@@ -147,7 +159,29 @@ export class MockRouteApi implements RouteApi {
     this.emit();
   }
 
+  private tryRestore(): { route: Route; dronePosition: LatLng } | null {
+    if (!this.persistKey || typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(this.persistKey);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.route && parsed.dronePosition) {
+        return { route: parsed.route, dronePosition: parsed.dronePosition };
+      }
+    } catch { /* fall through */ }
+    return null;
+  }
+
+  private persist() {
+    if (!this.persistKey || typeof localStorage === 'undefined') return;
+    localStorage.setItem(this.persistKey, JSON.stringify({
+      route: this.route,
+      dronePosition: this.dronePosition,
+    }));
+  }
+
   private emit() {
+    this.persist();
     const event = { routeId: this.route.id, dronePosition: this.dronePosition, route: this.cloneRoute() };
     for (const l of this.listeners) l(event);
   }
