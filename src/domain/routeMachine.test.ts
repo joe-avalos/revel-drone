@@ -1,5 +1,40 @@
 import { describe, it, expect } from 'vitest';
 import { isLegalTransition } from './routeMachine';
+import { transition } from './routeMachine';
+import type { Route, PickupStop, DeliveryStop } from './types';
+
+const makePickup = (overrides: Partial<PickupStop> = {}): PickupStop => ({
+  id: 'p1',
+  kind: 'pickup',
+  restaurantId: 'r1',
+  restaurantName: 'R1',
+  coords: { lat: 0, lng: 0 },
+  orderIds: ['o1'],
+  status: 'queued',
+  timestamps: {},
+  ...overrides,
+});
+
+const makeDelivery = (overrides: Partial<DeliveryStop> = {}): DeliveryStop => ({
+  id: 'd1',
+  kind: 'delivery',
+  orderId: 'o1',
+  coords: { lat: 0, lng: 0 },
+  status: 'queued',
+  deferCount: 0,
+  timestamps: {},
+  ...overrides,
+});
+
+const makeRoute = (stops: (PickupStop | DeliveryStop)[]): Route => ({
+  id: 'route1',
+  operatorId: 'op1',
+  drone: { id: 'drone1', depotCoords: { lat: 0, lng: 0 }, speedMps: 15 },
+  orders: [],
+  stops,
+  currentStopIndex: 0,
+  status: 'active',
+});
 
 describe('isLegalTransition', () => {
   describe('pickup', () => {
@@ -51,5 +86,49 @@ describe('isLegalTransition', () => {
     ] as const)('delivery %s → %s is illegal', (from, to) => {
       expect(isLegalTransition('delivery', from, to)).toBe(false);
     });
+  });
+});
+
+describe('transition', () => {
+  it('updates the targeted stop status', () => {
+    const r = makeRoute([makePickup({ status: 'queued' })]);
+    const next = transition(r, 'p1', 'enroute', 1000);
+    expect(next.stops[0].status).toBe('enroute');
+    expect(next.stops[0].timestamps.enroute).toBe(1000);
+  });
+
+  it('records outcome when provided', () => {
+    const r = makeRoute([makePickup({ status: 'arrived' })]);
+    const next = transition(r, 'p1', 'departed', 2000, { kind: 'success' });
+    expect(next.stops[0].outcome).toEqual({ kind: 'success' });
+  });
+
+  it('throws on illegal transition', () => {
+    const r = makeRoute([makePickup({ status: 'queued' })]);
+    expect(() => transition(r, 'p1', 'departed', 1)).toThrow(/illegal transition/);
+  });
+
+  it('throws if stop is not found', () => {
+    const r = makeRoute([makePickup()]);
+    expect(() => transition(r, 'nope', 'enroute', 1)).toThrow(/stop not found/);
+  });
+
+  it('does not mutate the input route', () => {
+    const r = makeRoute([makePickup({ status: 'queued' })]);
+    const before = JSON.stringify(r);
+    transition(r, 'p1', 'enroute', 1);
+    expect(JSON.stringify(r)).toBe(before);
+  });
+
+  it('marks route as completed when every stop reaches a terminal state', () => {
+    const r = makeRoute([makePickup({ status: 'departed' }), makeDelivery({ status: 'arrived' })]);
+    const next = transition(r, 'd1', 'departed', 5000, { kind: 'success' });
+    expect(next.status).toBe('completed');
+  });
+
+  it('keeps route active while any stop is still queued or enroute', () => {
+    const r = makeRoute([makePickup({ status: 'arrived' }), makeDelivery({ status: 'queued' })]);
+    const next = transition(r, 'p1', 'departed', 1, { kind: 'success' });
+    expect(next.status).toBe('active');
   });
 });
