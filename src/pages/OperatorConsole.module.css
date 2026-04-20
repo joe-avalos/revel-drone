@@ -1,0 +1,19 @@
+.shell {
+  display: grid;
+  grid-template-rows: 56px 1fr;
+  height: 100vh;
+  background: var(--bg-base);
+}
+.body {
+  display: grid;
+  grid-template-columns: 2.3fr 1fr;
+  min-height: 0;
+}
+.mapPane { position: relative; min-height: 0; background: var(--bg-surface); }
+.rightRail {
+  display: flex; flex-direction: column;
+  border-left: 1px solid var(--border);
+  background: var(--bg-surface);
+  min-height: 0;
+}
+.actionPane { border-top: 1px solid var(--border); }
