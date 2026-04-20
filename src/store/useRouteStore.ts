@@ -1,6 +1,7 @@
-import { create, type StoreApi } from 'zustand';
+import { create, useStore, type StoreApi } from 'zustand';
 import type { Outcome, Route, LatLng } from '../domain/types';
 import type { RouteApi, Unsubscribe } from '../api/routeApi';
+import { getRouteApi } from '../api';
 
 export interface RouteStoreState {
   route: Route | null;
@@ -37,4 +38,19 @@ export function createRouteStore(api: RouteApi): StoreApi<RouteStoreState> {
       set({ route });
     },
   }));
+}
+
+let appStore: StoreApi<RouteStoreState> | null = null;
+
+export function useRouteStore<T>(selector: (s: RouteStoreState) => T): T {
+  if (!appStore) appStore = createRouteStore(getRouteApi());
+  return useStore(appStore, selector);
+}
+
+export function getRouteStoreForTest(): StoreApi<RouteStoreState> | null {
+  return appStore;
+}
+
+export function _resetRouteStoreForTest() {
+  appStore = null;
 }
