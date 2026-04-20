@@ -1,3 +1,17 @@
 .idea
 node_modules
 .superpowers/
+
+# tsc -b composite-project build artifacts
+*.tsbuildinfo
+vite.config.d.ts
+vite.config.js
+playwright.config.d.ts
+playwright.config.js
+
+# build output
+dist/
+
+# test artifacts
+playwright-report/
+test-results/

@@ -4,7 +4,7 @@ import type { Order, LatLng } from './types';
 
 const depot: LatLng = { lat: 37.76, lng: -122.39 };
 
-const order = (id: string, restaurantId: string, restCoords: LatLng, dropCoords: LatLng): Order => ({
+const order = (id: string, restaurantId: string, _restCoords: LatLng, dropCoords: LatLng): Order => ({
   id,
   restaurantId,
   dropoff: { ...dropCoords, address: `${id} address`, customerName: id },
