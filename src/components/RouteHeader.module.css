@@ -1,0 +1,27 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: 0 var(--space-5);
+  height: 56px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.brand { font-weight: 600; letter-spacing: 0.04em; color: var(--accent); margin-right: var(--space-4); }
+.field { display: inline-flex; flex-direction: column; gap: 2px; }
+.label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); }
+.value { font-family: var(--font-mono); font-size: 13px; color: var(--text-primary); }
+.spacer { flex: 1; }
+.statusBadge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+}
+.statusBadge.active { color: var(--status-enroute); border-color: var(--status-enroute); }
+.statusBadge.completed { color: var(--status-departed); border-color: var(--status-departed); }
+.statusBadge.aborted { color: var(--status-failed); border-color: var(--status-failed); }
